@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { summaries } from "@/db/schema";
+import { recordStudyActivity } from "@/lib/gamification/engine";
 import { createClient } from "@/lib/supabase/server";
 
 const PatchSummarySchema = z.object({
@@ -46,6 +47,19 @@ export async function PATCH(
     }
 
     const db = getDb();
+    const [existing] = await db
+      .select({ isReviewed: summaries.isReviewed })
+      .from(summaries)
+      .where(and(eq(summaries.id, summaryId), eq(summaries.userId, user.id)))
+      .limit(1);
+
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Resumen no encontrado." },
+        { status: 404 }
+      );
+    }
+
     const updateData: Partial<typeof summaries.$inferInsert> = {};
     if (typeof parsed.data.isReviewed === "boolean") {
       updateData.isReviewed = parsed.data.isReviewed;
@@ -61,11 +75,9 @@ export async function PATCH(
       .where(and(eq(summaries.id, summaryId), eq(summaries.userId, user.id)))
       .returning();
 
-    if (!updated) {
-      return NextResponse.json(
-        { error: "Resumen no encontrado." },
-        { status: 404 }
-      );
+    // Si acaba de marcarse como repasado, cuenta como actividad para la misión diaria
+    if (parsed.data.isReviewed === true && !existing.isReviewed) {
+      await recordStudyActivity(user.id, { tasksDelta: 1, minutesDelta: 3 });
     }
 
     return NextResponse.json({ summary: updated });

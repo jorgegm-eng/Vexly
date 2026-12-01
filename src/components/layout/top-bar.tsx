@@ -1,7 +1,13 @@
 import { Flame, User } from "lucide-react";
 import Link from "next/link";
 
-export function TopBar({ streak = 0 }: { streak?: number }) {
+export function TopBar({
+  streak = 0,
+  avatarUrl,
+}: {
+  streak?: number;
+  avatarUrl?: string | null;
+}) {
   return (
     <header className="sticky top-0 z-30 border-b border-outline-variant/40 bg-background/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-[480px] items-center justify-between px-5">
@@ -32,9 +38,20 @@ export function TopBar({ streak = 0 }: { streak?: number }) {
           <Link
             href="/profile"
             aria-label="Perfil y ajustes"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant transition-colors duration-[120ms] ease-out hover:bg-surface-container-low hover:text-on-surface active:scale-[0.96]"
+            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant transition-colors duration-[120ms] ease-out hover:bg-surface-container-low hover:text-on-surface active:scale-[0.96]"
           >
-            <User className="h-4 w-4" />
+            {avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarUrl}
+                alt="Tu perfil"
+                width={36}
+                height={36}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <User className="h-4 w-4" />
+            )}
           </Link>
         </div>
       </div>

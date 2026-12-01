@@ -10,6 +10,7 @@ import {
   type ShortAnswerPayload,
 } from "@/db/schema";
 import { evaluateShortAnswersBatch } from "@/lib/ai/evaluate-answer";
+import { recordStudyActivity } from "@/lib/gamification/engine";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
@@ -158,6 +159,16 @@ export async function POST(request: Request) {
         .where(eq(studyPlanDays.id, dayId));
     }
 
+    // Actualizar misión diaria, calendario y racha por el lote completo
+    const totalSeconds = toEvaluate.reduce(
+      (acc, item) => acc + (item.durationSeconds ?? 60),
+      0
+    );
+    const gamification = await recordStudyActivity(user.id, {
+      tasksDelta: toEvaluate.length,
+      minutesDelta: Math.max(1, Math.round(totalSeconds / 60)),
+    });
+
     return NextResponse.json({
       evaluations: evaluations.map((ev) => {
         const src = toEvaluate.find((x) => x.taskId === ev.taskId);
@@ -167,6 +178,8 @@ export async function POST(request: Request) {
           userAnswer: src?.userAnswer ?? "",
         };
       }),
+      currentStreak: gamification.currentStreak,
+      justCompletedMission: gamification.justCompletedMission,
     });
   } catch (error) {
     const message =

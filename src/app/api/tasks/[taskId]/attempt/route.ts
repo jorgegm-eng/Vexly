@@ -12,6 +12,7 @@ import {
   type TrueFalsePayload,
 } from "@/db/schema";
 import { evaluateShortAnswer } from "@/lib/ai/evaluate-answer";
+import { recordStudyActivity } from "@/lib/gamification/engine";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 30;
@@ -173,6 +174,16 @@ export async function POST(
         .where(eq(studyPlanDays.id, day.id));
     }
 
+    // 4. Actualizar misión diaria, calendario y racha
+    const minutesDelta = Math.max(
+      1,
+      Math.round((parsed.data.durationSeconds ?? 45) / 60)
+    );
+    const gamification = await recordStudyActivity(user.id, {
+      tasksDelta: 1,
+      minutesDelta,
+    });
+
     return NextResponse.json({
       taskId: task.id,
       isCorrect,
@@ -182,6 +193,13 @@ export async function POST(
       matchedPoints,
       missingPoints,
       dayCompleted: allCompleted,
+      mission: {
+        currentCount: gamification.mission.currentCount,
+        targetCount: gamification.mission.targetCount,
+        status: gamification.mission.status,
+        justCompleted: gamification.justCompletedMission,
+      },
+      currentStreak: gamification.currentStreak,
     });
   } catch (error) {
     const message =

@@ -2,6 +2,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import {
   ArrowRight,
   BookOpen,
+  CheckCircle2,
   FileUp,
   Flame,
   Sparkles,
@@ -11,7 +12,13 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge, Card, ProgressBar } from "@/components/ui/card";
 import { getDb } from "@/db";
-import { studyPlanDays, studyPlans, summaries } from "@/db/schema";
+import {
+  studyPlanDays,
+  studyPlans,
+  summaries,
+  type DailyMission,
+} from "@/db/schema";
+import { ensureTodayMission } from "@/lib/gamification/engine";
 import { createClient } from "@/lib/supabase/server";
 import { formatShortDateEs } from "@/lib/utils/dates";
 
@@ -21,6 +28,8 @@ export default async function HomePage() {
   let activePlan: typeof studyPlans.$inferSelect | null = null;
   let nextDay: typeof studyPlanDays.$inferSelect | null = null;
   let plannedSummaries: Array<typeof summaries.$inferSelect> = [];
+  let todayMission: DailyMission | null = null;
+  let effectiveStreak = 0;
 
   try {
     const supabase = await createClient();
@@ -28,7 +37,8 @@ export default async function HomePage() {
 
     if (user && process.env.DATABASE_URL) {
       const db = getDb();
-      const [[plan], userSummaries] = await Promise.all([
+      const [missionInfo, [plan], userSummaries] = await Promise.all([
+        ensureTodayMission(user.id),
         db
           .select()
           .from(studyPlans)
@@ -43,6 +53,8 @@ export default async function HomePage() {
           .limit(3),
       ]);
 
+      todayMission = missionInfo.mission;
+      effectiveStreak = missionInfo.effectiveStreak;
       plannedSummaries = userSummaries;
 
       if (plan) {
@@ -63,6 +75,14 @@ export default async function HomePage() {
   } catch {
     // Render limpio si aún no hay conexión a BD
   }
+
+  const missionCurrent = todayMission?.currentCount ?? 0;
+  const missionTarget = todayMission?.targetCount ?? 5;
+  const missionDone = todayMission?.status === "completed";
+  const missionPct = Math.min(
+    100,
+    Math.round((missionCurrent / Math.max(1, missionTarget)) * 100)
+  );
 
   return (
     <div className="space-y-6">
@@ -85,15 +105,28 @@ export default async function HomePage() {
 
         <div className="relative flex items-start justify-between gap-4">
           <div className="space-y-2">
-            <Badge variant="onHero">
-              <Target className="h-3.5 w-3.5" />
-              Misión diaria
+            <Badge variant={missionDone ? "accent" : "onHero"}>
+              {missionDone ? (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Misión cumplida
+                </>
+              ) : (
+                <>
+                  <Target className="h-3.5 w-3.5" />
+                  Misión diaria
+                </>
+              )}
             </Badge>
             <h2 className="font-display text-[24px] font-bold leading-[30px] tracking-[-0.25px] text-white">
-              Completa 5 tareas hoy
+              {missionDone
+                ? `¡Racha de ${effectiveStreak} ${effectiveStreak === 1 ? "día" : "días"}!`
+                : todayMission?.title ?? "Completa 5 tareas hoy"}
             </h2>
             <p className="text-sm leading-5 text-white/80">
-              Cumple tu meta para registrar el día en tu calendario y mantener tu racha activa.
+              {missionDone
+                ? "Has cumplido tu objetivo de hoy. Tu día ya quedó guardado en el calendario."
+                : "Cumple tu meta para registrar el día en tu calendario y mantener tu racha activa."}
             </p>
           </div>
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] border border-white/25 bg-white/15 backdrop-blur-md">
@@ -105,10 +138,10 @@ export default async function HomePage() {
           <div className="flex items-center justify-between text-xs font-semibold text-white/90">
             <span>Progreso diario</span>
             <span className="font-mono text-[13px] font-bold tabular-nums">
-              0 / 5 · 0%
+              {missionCurrent} / {missionTarget} · {missionPct}%
             </span>
           </div>
-          <ProgressBar value={0} max={5} tone="onHero" />
+          <ProgressBar value={missionCurrent} max={missionTarget} tone="onHero" />
         </div>
 
         <div className="relative mt-5">

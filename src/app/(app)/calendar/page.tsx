@@ -1,27 +1,55 @@
-import { CalendarDays, Flame, Trophy } from "lucide-react";
+import { desc, eq } from "drizzle-orm";
+import { Flame, Trophy } from "lucide-react";
+import {
+  ActivityCalendar,
+  type StreakLogItem,
+} from "@/components/gamification/activity-calendar";
 import { Card } from "@/components/ui/card";
+import { getDb } from "@/db";
+import { streakLogs } from "@/db/schema";
+import {
+  computeEffectiveStreak,
+  ensureProfile,
+  getLocalDateString,
+} from "@/lib/gamification/engine";
+import { createClient } from "@/lib/supabase/server";
 
-const WEEK_DAYS = ["L", "M", "X", "J", "V", "S", "D"];
+export const dynamic = "force-dynamic";
 
-export default function CalendarPage() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const today = now.getDate();
+export default async function CalendarPage() {
+  let currentStreak = 0;
+  let longestStreak = 0;
+  let todayIso = getLocalDateString("Europe/Madrid");
+  let logs: StreakLogItem[] = [];
 
-  const monthLabel = now.toLocaleDateString("es-ES", {
-    month: "long",
-    year: "numeric",
-  });
+  try {
+    const supabase = await createClient();
+    const user = supabase ? (await supabase.auth.getUser()).data.user : null;
 
-  const firstDayOfMonth = new Date(year, month, 1);
-  const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+    if (user && process.env.DATABASE_URL) {
+      const db = getDb();
+      const [profile, rows] = await Promise.all([
+        ensureProfile(user.id),
+        db
+          .select({
+            activityDate: streakLogs.activityDate,
+            missionCompleted: streakLogs.missionCompleted,
+            tasksCompleted: streakLogs.tasksCompleted,
+            studyMinutes: streakLogs.studyMinutes,
+          })
+          .from(streakLogs)
+          .where(eq(streakLogs.userId, user.id))
+          .orderBy(desc(streakLogs.activityDate)),
+      ]);
 
-  const cells: Array<number | null> = [
-    ...Array.from({ length: startOffset }, () => null),
-    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
-  ];
+      currentStreak = computeEffectiveStreak(profile);
+      longestStreak = profile.longestStreak;
+      todayIso = getLocalDateString(profile.timezone);
+      logs = rows;
+    }
+  } catch {
+    // Fallback limpio si la BD no responde
+  }
 
   return (
     <div className="space-y-6">
@@ -45,7 +73,10 @@ export default function CalendarPage() {
               Racha actual
             </p>
             <p className="font-display text-2xl font-bold tabular-nums text-on-surface">
-              0 <span className="font-sans text-xs font-medium text-on-surface-variant">días</span>
+              {currentStreak}{" "}
+              <span className="font-sans text-xs font-medium text-on-surface-variant">
+                {currentStreak === 1 ? "día" : "días"}
+              </span>
             </p>
           </div>
         </Card>
@@ -59,56 +90,16 @@ export default function CalendarPage() {
               Mejor racha
             </p>
             <p className="font-display text-2xl font-bold tabular-nums text-on-surface">
-              0 <span className="font-sans text-xs font-medium text-on-surface-variant">días</span>
+              {longestStreak}{" "}
+              <span className="font-sans text-xs font-medium text-on-surface-variant">
+                {longestStreak === 1 ? "día" : "días"}
+              </span>
             </p>
           </div>
         </Card>
       </div>
 
-      {/* Calendario mensual */}
-      <Card variant="tonal">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-[20px] font-semibold capitalize leading-[26px] tracking-[-0.2px] text-on-surface">
-            {monthLabel}
-          </h2>
-          <CalendarDays className="h-5 w-5 text-on-surface-variant" />
-        </div>
-
-        <div className="grid grid-cols-7 gap-2 text-center">
-          {WEEK_DAYS.map((d) => (
-            <span
-              key={d}
-              className="py-1 font-mono text-[11px] font-bold text-on-surface-variant"
-            >
-              {d}
-            </span>
-          ))}
-
-          {cells.map((day, idx) => {
-            if (day === null) {
-              return <div key={`empty-${idx}`} className="aspect-square" />;
-            }
-
-            const isToday = day === today;
-            return (
-              <div
-                key={day}
-                className={
-                  isToday
-                    ? "flex aspect-square items-center justify-center rounded-[12px] border-2 border-primary bg-secondary-container font-mono text-[13px] font-bold tabular-nums text-primary"
-                    : "flex aspect-square items-center justify-center rounded-[12px] bg-surface-container-low font-mono text-[12px] tabular-nums text-on-surface-variant"
-                }
-              >
-                {day}
-              </div>
-            );
-          })}
-        </div>
-
-        <p className="mt-4 text-center text-xs leading-4 text-on-surface-variant">
-          Cada día que completes tu misión diaria se iluminará en Mint Teal.
-        </p>
-      </Card>
+      <ActivityCalendar todayIso={todayIso} logs={logs} />
     </div>
   );
 }

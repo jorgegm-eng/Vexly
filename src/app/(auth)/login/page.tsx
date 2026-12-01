@@ -1,6 +1,5 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -50,9 +49,14 @@ export default function LoginPage() {
   return (
     <main className="animate-surface-enter mx-auto flex min-h-dvh w-full max-w-[480px] flex-col justify-center px-5 py-10">
       <div className="mb-8 flex flex-col items-center text-center">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-[18px] bg-gradient-to-br from-[#2D47D9] to-[#0028C2] text-white shadow-[0_12px_28px_-8px_rgba(0,40,194,0.45)]">
-          <Sparkles className="h-7 w-7" />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/icon.svg"
+          alt="Logo de Vexly"
+          width={56}
+          height={56}
+          className="mb-4 h-14 w-14 rounded-[18px] shadow-[0_12px_28px_-8px_rgba(0,40,194,0.45)]"
+        />
         <h1 className="font-display text-[30px] font-bold leading-[36px] tracking-[-0.5px] text-on-surface">
           Bienvenido a Vexly
         </h1>

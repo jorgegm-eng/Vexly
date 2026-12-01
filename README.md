@@ -70,7 +70,7 @@ El proyecto está planificado en fases incrementales para validar rápido cada m
 * **Fase 4 — Vista de Temario y Resúmenes Planificados** *(Completada)*
   * Explorador de temario subido y visor del PDF original.
   * Generador de resúmenes en streaming (por documento o por sección) con planificación por días o semanas.
-* **Fase 5 — Misión Diaria, Calendario y Rachas**
+* **Fase 5 — Misión Diaria, Calendario y Rachas** *(Completada)*
   * Motor de misión diaria adaptado a la zona horaria del usuario.
   * Calendario mensual interactivo, registro en `streak_logs` y cálculo atómico de rachas actuales e históricas.
 * **Fase 6 — Pulido PWA y Despliegue**
