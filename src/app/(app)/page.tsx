@@ -1,3 +1,4 @@
+import { asc, desc, eq } from "drizzle-orm";
 import {
   ArrowRight,
   BookOpen,
@@ -9,8 +10,44 @@ import {
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge, Card, ProgressBar } from "@/components/ui/card";
+import { getDb } from "@/db";
+import { studyPlanDays, studyPlans } from "@/db/schema";
+import { createClient } from "@/lib/supabase/server";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  let activePlan: typeof studyPlans.$inferSelect | null = null;
+  let nextDay: typeof studyPlanDays.$inferSelect | null = null;
+
+  try {
+    const supabase = await createClient();
+    const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+
+    if (user && process.env.DATABASE_URL) {
+      const db = getDb();
+      const [plan] = await db
+        .select()
+        .from(studyPlans)
+        .where(eq(studyPlans.userId, user.id))
+        .orderBy(desc(studyPlans.createdAt))
+        .limit(1);
+
+      if (plan) {
+        activePlan = plan;
+        const days = await db
+          .select()
+          .from(studyPlanDays)
+          .where(eq(studyPlanDays.planId, plan.id))
+          .orderBy(asc(studyPlanDays.dayNumber));
+
+        nextDay = days.find((d) => d.status !== "completed") ?? days[0] ?? null;
+      }
+    }
+  } catch {
+    // Render limpio si aún no hay conexión a BD
+  }
+
   return (
     <div className="space-y-6">
       {/* Encabezado expresivo */}
@@ -60,15 +97,24 @@ export default function HomePage() {
 
         <div className="relative mt-5">
           <Link
-            href="/syllabus"
+            href={activePlan ? `/plans/${activePlan.id}` : "/syllabus"}
             className={buttonVariants({
               variant: "onHero",
               size: "lg",
               className: "w-full",
             })}
           >
-            <FileUp className="h-4 w-4" />
-            Subir temario
+            {activePlan ? (
+              <>
+                <Sparkles className="h-4 w-4" />
+                Ver mi plan de hoy
+              </>
+            ) : (
+              <>
+                <FileUp className="h-4 w-4" />
+                Subir temario
+              </>
+            )}
           </Link>
         </div>
       </Card>
@@ -87,28 +133,56 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <Card variant="tonal" className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-secondary-container text-primary">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div className="space-y-0.5">
-              <p className="text-[16px] font-semibold leading-[22px] text-on-surface">
-                Aún sin plan activo
-              </p>
-              <p className="text-sm leading-5 text-on-surface-variant">
-                Sube un PDF y la IA creará tu cronograma con flashcards y quizzes.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/syllabus"
-            aria-label="Ir a subir temario"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-transform duration-[120ms] ease-out active:scale-95"
-          >
-            <ArrowRight className="h-4 w-4" />
+        {activePlan ? (
+          <Link href={`/plans/${activePlan.id}`} className="block">
+            <Card
+              variant="tonal"
+              className="flex items-center justify-between gap-4 transition-transform duration-[120ms] ease-out active:scale-[0.99]"
+            >
+              <div className="flex min-w-0 items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-secondary-container text-primary">
+                  <Sparkles className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <p className="truncate text-[16px] font-semibold leading-[22px] text-on-surface">
+                    {activePlan.title}
+                  </p>
+                  <p className="truncate text-sm leading-5 text-on-surface-variant">
+                    {nextDay
+                      ? `Día ${nextDay.dayNumber}: ${nextDay.focusTitle} · ~${nextDay.estimatedMinutes} min`
+                      : "Plan listo para estudiar"}
+                  </p>
+                </div>
+              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-container-low text-primary">
+                <ArrowRight className="h-4 w-4" />
+              </span>
+            </Card>
           </Link>
-        </Card>
+        ) : (
+          <Card variant="tonal" className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-secondary-container text-primary">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-[16px] font-semibold leading-[22px] text-on-surface">
+                  Aún sin plan activo
+                </p>
+                <p className="text-sm leading-5 text-on-surface-variant">
+                  Sube un PDF y la IA creará tu cronograma con flashcards y quizzes.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/syllabus"
+              aria-label="Ir a subir temario"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-container-low text-on-surface transition-transform duration-[120ms] ease-out active:scale-95"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Card>
+        )}
       </section>
 
       {/* Resúmenes planificados */}

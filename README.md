@@ -60,7 +60,7 @@ El proyecto está planificado en fases incrementales para validar rápido cada m
   * Inicialización de Next.js + TypeScript + Tailwind + shadcn/ui + PWA.
   * Configuración de Supabase (Auth, PostgreSQL, Storage, RLS) y esquema inicial con Drizzle ORM.
   * Layout mobile-first con barra de navegación inferior (`Hoy`, `Plan`, `Temario`, `Calendario`).
-* **Fase 2 — Subida de Temario y Motor de IA**
+* **Fase 2 — Subida de Temario y Motor de IA** *(Completada)*
   * Subida de PDFs a Supabase Storage + extracción de texto con `unpdf`.
   * Integración de Vercel AI SDK + Google Gemini 2.5 Flash con esquemas Zod.
   * Generación automática de secciones del temario y plan de estudio con plazos estimados.

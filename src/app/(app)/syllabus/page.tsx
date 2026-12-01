@@ -1,13 +1,63 @@
+import { desc, eq } from "drizzle-orm";
 import {
+  ArrowRight,
   BookOpen,
   CalendarRange,
+  CheckCircle2,
+  Clock,
   FileText,
-  FileUp,
-  Sparkles,
+  AlertCircle,
 } from "lucide-react";
+import Link from "next/link";
+import { DeleteDocumentButton } from "@/components/syllabus/delete-document-button";
+import { PdfUploader } from "@/components/syllabus/pdf-uploader";
 import { Badge, Card } from "@/components/ui/card";
+import { getDb } from "@/db";
+import { documents, studyPlans, summaries } from "@/db/schema";
+import { createClient } from "@/lib/supabase/server";
 
-export default function SyllabusPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SyllabusPage() {
+  let userDocs: Array<typeof documents.$inferSelect> = [];
+  let planByDocId = new Map<string, string>();
+  let userSummariesCount = 0;
+
+  try {
+    const supabase = await createClient();
+    const user = supabase ? (await supabase.auth.getUser()).data.user : null;
+
+    if (user && process.env.DATABASE_URL) {
+      const db = getDb();
+      const [docsList, plansList, summariesList] = await Promise.all([
+        db
+          .select()
+          .from(documents)
+          .where(eq(documents.userId, user.id))
+          .orderBy(desc(documents.createdAt)),
+        db
+          .select({ id: studyPlans.id, documentId: studyPlans.documentId })
+          .from(studyPlans)
+          .where(eq(studyPlans.userId, user.id))
+          .orderBy(desc(studyPlans.createdAt)),
+        db
+          .select({ id: summaries.id })
+          .from(summaries)
+          .where(eq(summaries.userId, user.id)),
+      ]);
+
+      userDocs = docsList;
+      userSummariesCount = summariesList.length;
+      for (const plan of plansList) {
+        if (!planByDocId.has(plan.documentId)) {
+          planByDocId.set(plan.documentId, plan.id);
+        }
+      }
+    }
+  } catch {
+    // Permite renderizar la pantalla limpia si la BD aún no responde
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex items-start justify-between gap-3">
@@ -19,33 +69,102 @@ export default function SyllabusPage() {
             Tus PDFs subidos y resúmenes planificados por días o semanas.
           </p>
         </div>
-        <Badge variant="primary" className="font-mono">
-          PDF
+        <Badge variant="primary" className="font-mono tabular-nums">
+          {userDocs.length} PDF
         </Badge>
       </header>
 
-      {/* Zona Liquid Glass para subir PDF (se conecta en Fase 2) */}
-      <Card
-        variant="glass"
-        className="border-dashed border-primary/40 text-center"
-      >
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[16px] bg-gradient-to-br from-[#2D47D9] to-[#0028C2] text-white shadow-[0_10px_24px_-8px_rgba(0,40,194,0.45)]">
-          <FileUp className="h-6 w-6" />
-        </div>
-        <h2 className="mt-4 font-display text-[20px] font-semibold leading-[26px] tracking-[-0.2px] text-on-surface">
-          Subir temario en PDF
+      {/* Subida y análisis real de PDF */}
+      <PdfUploader />
+
+      {/* Documentos subidos */}
+      <section className="space-y-3">
+        <h2 className="font-display text-[20px] font-semibold leading-[26px] tracking-[-0.2px] text-on-surface">
+          Documentos subidos
         </h2>
-        <p className="mt-1.5 text-sm leading-5 text-on-surface-variant">
-          La IA dividirá tu documento en temas, estimará plazos y te permitirá
-          generar resúmenes a medida.
-        </p>
-        <div className="mt-4 flex justify-center">
-          <Badge variant="accent">
-            <Sparkles className="h-3.5 w-3.5" />
-            Próximo paso: Fase 2 · Motor PDF + Gemini
-          </Badge>
-        </div>
-      </Card>
+
+        {userDocs.length === 0 ? (
+          <Card variant="tonalLow" className="flex items-center gap-3.5">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-surface-container text-on-surface-variant">
+              <FileText className="h-5 w-5" />
+            </div>
+            <div className="space-y-0.5">
+              <p className="text-[16px] font-semibold leading-[22px] text-on-surface">
+                Biblioteca vacía
+              </p>
+              <p className="text-sm leading-5 text-on-surface-variant">
+                Sube tu primer PDF arriba y aparecerá aquí con su plan de estudio.
+              </p>
+            </div>
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {userDocs.map((doc) => {
+              const planId = planByDocId.get(doc.id);
+              const isReady = doc.status === "ready";
+              const isFailed = doc.status === "failed";
+
+              return (
+                <Card
+                  key={doc.id}
+                  variant="tonal"
+                  className="flex items-center justify-between gap-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-secondary-container text-primary">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <p className="truncate text-[15px] font-semibold leading-5 text-on-surface">
+                        {doc.title}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[11px] tabular-nums text-on-surface-variant">
+                          {doc.pageCount ?? "—"} págs
+                        </span>
+                        {isReady && (
+                          <Badge variant="success" className="py-0.5 text-[11px]">
+                            <CheckCircle2 className="h-3 w-3" />
+                            Listo
+                          </Badge>
+                        )}
+                        {!isReady && !isFailed && (
+                          <Badge variant="warning" className="py-0.5 text-[11px]">
+                            <Clock className="h-3 w-3" />
+                            Analizando
+                          </Badge>
+                        )}
+                        {isFailed && (
+                          <Badge variant="error" className="py-0.5 text-[11px]">
+                            <AlertCircle className="h-3 w-3" />
+                            Error
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <DeleteDocumentButton
+                      documentId={doc.id}
+                      title={doc.title}
+                    />
+                    {planId && (
+                      <Link
+                        href={`/plans/${planId}`}
+                        aria-label={`Abrir plan de ${doc.title}`}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-container-low text-primary transition-transform duration-[120ms] ease-out active:scale-95"
+                      >
+                        <ArrowRight className="h-4 w-4" />
+                      </Link>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Resúmenes planificados */}
       <section className="space-y-3">
@@ -65,30 +184,12 @@ export default function SyllabusPage() {
           </div>
           <div className="space-y-0.5">
             <p className="text-[16px] font-semibold leading-[22px] text-on-surface">
-              Sin resúmenes todavía
+              {userSummariesCount === 0
+                ? "Sin resúmenes todavía"
+                : `${userSummariesCount} resúmenes creados`}
             </p>
             <p className="text-sm leading-5 text-on-surface-variant">
-              Selecciona temas de tu PDF para generar resúmenes y agendar su repaso.
-            </p>
-          </div>
-        </Card>
-      </section>
-
-      {/* Documentos subidos */}
-      <section className="space-y-3">
-        <h2 className="font-display text-[20px] font-semibold leading-[26px] tracking-[-0.2px] text-on-surface">
-          Documentos subidos
-        </h2>
-        <Card variant="tonalLow" className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-surface-container text-on-surface-variant">
-            <FileText className="h-5 w-5" />
-          </div>
-          <div className="space-y-0.5">
-            <p className="text-[16px] font-semibold leading-[22px] text-on-surface">
-              Biblioteca vacía
-            </p>
-            <p className="text-sm leading-5 text-on-surface-variant">
-              Aquí aparecerán tus temarios con su índice interactivo y visor.
+              En Fase 4 podrás generar resúmenes por tema y agendarlos por día o semana.
             </p>
           </div>
         </Card>
