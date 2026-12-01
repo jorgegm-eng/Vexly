@@ -87,3 +87,30 @@ export const DayTasksSchema = z.object({
 });
 
 export type DayTasksGeneration = z.infer<typeof DayTasksSchema>;
+
+export const ShortAnswerEvaluationSchema = z.object({
+  isCorrect: z.boolean(),
+  score: z.number().int(),
+  matchedPoints: z.array(z.string()),
+  missingPoints: z.array(z.string()),
+  feedback: z.string(),
+});
+
+export type ShortAnswerEvaluation = z.infer<typeof ShortAnswerEvaluationSchema>;
+
+export const BatchShortAnswerEvaluationSchema = z.object({
+  evaluations: z.array(
+    z.object({
+      taskId: z.string(),
+      isCorrect: z.boolean(),
+      score: z.number().int(),
+      matchedPoints: z.array(z.string()),
+      missingPoints: z.array(z.string()),
+      feedback: z.string(),
+    })
+  ),
+});
+
+export type BatchShortAnswerEvaluation = z.infer<
+  typeof BatchShortAnswerEvaluationSchema
+>;

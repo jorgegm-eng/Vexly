@@ -64,7 +64,7 @@ El proyecto está planificado en fases incrementales para validar rápido cada m
   * Subida de PDFs a Supabase Storage + extracción de texto con `unpdf`.
   * Integración de Vercel AI SDK + Google Gemini 2.5 Flash con esquemas Zod.
   * Generación automática de secciones del temario y plan de estudio con plazos estimados.
-* **Fase 3 — Modo Estudio y Tareas Interactivas**
+* **Fase 3 — Modo Estudio y Tareas Interactivas** *(Completada)*
   * Componentes táctiles para Flashcards, Verdadero/Falso, Opción Múltiple y Preguntas Cortas con evaluación por IA.
   * Registro de intentos (`task_attempts`) y seguimiento de progreso por día y por plan.
 * **Fase 4 — Vista de Temario y Resúmenes Planificados**

@@ -49,39 +49,59 @@ export async function generateTasksForDay(params: {
   focusTitle: string;
   difficulty: PlanPreferences["difficulty"];
   sections: Array<{ orderIndex: number; title: string; content: string }>;
-  taskMix: {
-    flashcards: number;
-    trueFalse: number;
-    multipleChoice: number;
-    shortAnswer: number;
-  };
+  estimatedMinutes?: number;
+  mode?: "daily" | "final";
 }): Promise<DayTasksGeneration> {
-  const { focusTitle, difficulty, sections, taskMix } = params;
+  const {
+    focusTitle,
+    difficulty,
+    sections,
+    estimatedMinutes = 30,
+    mode = "daily",
+  } = params;
+
+  const isFinal = mode === "final";
+  const maxCharsPerSection = isFinal
+    ? Math.max(3500, Math.floor(65_000 / Math.max(1, sections.length)))
+    : 18_000;
 
   const sectionsContext = sections
     .map(
       (s) =>
-        `### Sección ${s.orderIndex}: ${s.title}\n${s.content.slice(0, 18_000)}`
+        `### Sección ${s.orderIndex}: ${s.title}\n${s.content.slice(0, maxCharsPerSection)}`
     )
     .join("\n\n");
+
+  const minTotal = isFinal
+    ? Math.min(24, Math.max(12, sections.length * 2))
+    : Math.max(6, Math.min(10, Math.round(estimatedMinutes / 5)));
+  const maxTotal = isFinal ? 28 : 15;
 
   return generateObjectWithFallback({
     schema: DayTasksSchema,
     temperature: 0.4,
-    system: `Eres el generador de tareas interactivas de Vexly. Creas ejercicios breves, precisos y excelentes para estudiar desde el móvil.
+    system: `Eres el diseñador pedagógico y generador de ejercicios de Vexly. Decides la cantidad óptima y el mejor tipo de ejercicios según la naturaleza del temario.
 Reglas estrictas:
 - Basa TODAS las tarjetas y preguntas exclusivamente en el texto del temario proporcionado. No inventes datos externos.
 - Nivel: ${DIFFICULTY_LABEL[difficulty]}.
-- Genera exactamente:
-  - ${taskMix.flashcards} elementos en "flashcards"
-  - ${taskMix.trueFalse} elementos en "trueFalse"
-  - ${taskMix.multipleChoice} elementos en "multipleChoice" (cada una con exactamente 4 opciones con id "a", "b", "c", "d", donde solo una sea correcta y las distractoras sean plausibles)
-  - ${taskMix.shortAnswer} elementos en "shortAnswer" (con respuesta de referencia clara y 2-4 puntos clave en rubricPoints)
-- Cada elemento debe indicar el sectionIndex correspondiente al tema del que proviene.
-- Redacción clara en español, concisa y directa.`,
-    prompt: `Jornada de estudio: ${focusTitle}
+- TÚ decides cuántos ejercicios crear en cada categoría ("flashcards", "trueFalse", "multipleChoice", "shortAnswer") según lo que mejor ayude a dominar este contenido:
+  * Temas con definiciones/clasificaciones/datos → prioriza más flashcards y verdadero/falso.
+  * Temas de procesos, razonamiento o casos prácticos → prioriza más múltiple elección y preguntas cortas.
+- Guardarraíles obligatorios:
+  * Total de ejercicios sumando las 4 categorías: entre ${minTotal} y ${maxTotal} ejercicios (sin relleno repetitivo).
+  * Incluye variedad: al menos 1 elemento en cada una de las 4 categorías si el texto lo permite.
+  * ${
+    isFinal
+      ? `MODO TEMA COMPLETO: debes cubrir TODAS las ${sections.length} secciones proporcionadas (al menos 1-2 ejercicios por cada sección) para validar el dominio global del temario entero.`
+      : `Sesión diseñada para ~${estimatedMinutes} minutos de estudio en móvil.`
+  }
+  * En "multipleChoice", cada pregunta debe tener exactamente 4 opciones con id "a", "b", "c", "d" (1 correcta y 3 distractoras plausibles).
+  * En "shortAnswer", incluye una respuesta de referencia clara y 2-4 puntos clave en rubricPoints.
+- Cada ejercicio debe indicar el sectionIndex correspondiente al tema del que proviene.
+- Redacción en español clara, concisa y directa para leer cómodamente en móvil.`,
+    prompt: `${isFinal ? "Módulo final (Tema completo)" : "Jornada de estudio"}: ${focusTitle}
 
-Contenido del temario para esta jornada:
+Contenido del temario:
 ${sectionsContext}`,
   });
 }

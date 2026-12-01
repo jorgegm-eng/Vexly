@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import {
   FileText,
   FileUp,
@@ -312,15 +313,41 @@ export function PdfUploader() {
         )}
 
         {submitting ? (
-          <div className="space-y-2.5 rounded-[16px] bg-secondary-container/60 p-4 text-center">
-            <div className="flex items-center justify-center gap-2 text-sm font-semibold text-primary">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>{LOADING_STEPS[stepIndex]}</span>
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, ease: [0.2, 0, 0, 1] }}
+            className="space-y-3 rounded-[16px] border border-primary/25 bg-secondary-container/60 p-4 text-center"
+          >
+            <div className="flex min-h-6 items-center justify-center gap-2 text-sm font-semibold text-primary">
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={stepIndex}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+                >
+                  {LOADING_STEPS[stepIndex]}
+                </motion.span>
+              </AnimatePresence>
+            </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
+              <motion.div
+                className="h-full w-2/5 rounded-full bg-gradient-to-r from-[#2D47D9] via-[#00A896] to-[#2D47D9]"
+                animate={{ x: ["-100%", "260%"] }}
+                transition={{
+                  repeat: Infinity,
+                  duration: 1.4,
+                  ease: [0.4, 0, 0.2, 1],
+                }}
+              />
             </div>
             <p className="text-xs text-on-surface-variant">
               Esto suele tardar entre 10 y 25 segundos según el tamaño del PDF.
             </p>
-          </div>
+          </motion.div>
         ) : (
           file && (
             <Button type="submit" size="lg" className="w-full">

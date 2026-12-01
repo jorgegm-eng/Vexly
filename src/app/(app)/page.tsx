@@ -41,7 +41,11 @@ export default async function HomePage() {
           .where(eq(studyPlanDays.planId, plan.id))
           .orderBy(asc(studyPlanDays.dayNumber));
 
-        nextDay = days.find((d) => d.status !== "completed") ?? days[0] ?? null;
+        const regularDays = days.filter((d) => d.dayNumber > 0);
+        nextDay =
+          regularDays.find((d) => d.status !== "completed") ??
+          regularDays[0] ??
+          null;
       }
     }
   } catch {
@@ -97,14 +101,25 @@ export default async function HomePage() {
 
         <div className="relative mt-5">
           <Link
-            href={activePlan ? `/plans/${activePlan.id}` : "/syllabus"}
+            href={
+              nextDay
+                ? `/session/${nextDay.id}`
+                : activePlan
+                  ? `/plans/${activePlan.id}`
+                  : "/syllabus"
+            }
             className={buttonVariants({
               variant: "onHero",
               size: "lg",
               className: "w-full",
             })}
           >
-            {activePlan ? (
+            {nextDay ? (
+              <>
+                <Sparkles className="h-4 w-4" />
+                Iniciar misión · Día {nextDay.dayNumber}
+              </>
+            ) : activePlan ? (
               <>
                 <Sparkles className="h-4 w-4" />
                 Ver mi plan de hoy

@@ -2,7 +2,7 @@ import { google } from "@ai-sdk/google";
 import { generateObject } from "ai";
 import type { z } from "zod";
 
-const DEFAULT_MODEL_CHAIN = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+const DEFAULT_MODEL_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
 export function getCandidateModelIds(): string[] {
   if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {

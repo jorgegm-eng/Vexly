@@ -230,3 +230,32 @@ body {
 .animate-surface-enter {
   animation: surfaceEnter 240ms cubic-bezier(0.2, 0, 0, 1) both;
 }
+
+/* Shimmer suave Cobalt-Mint para skeletons de carga */
+@keyframes vexlyShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.vexly-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.vexly-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(187, 195, 255, 0.22) 45%,
+    rgba(0, 168, 150, 0.16) 55%,
+    transparent 100%
+  );
+  animation: vexlyShimmer 1.4s cubic-bezier(0.2, 0, 0, 1) infinite;
+}

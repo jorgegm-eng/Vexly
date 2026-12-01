@@ -54,14 +54,19 @@ export default async function PlansPage() {
       plansWithStats = await Promise.all(
         plans.map(async (plan) => {
           const days = await db
-            .select({ status: studyPlanDays.status })
+            .select({
+              status: studyPlanDays.status,
+              dayNumber: studyPlanDays.dayNumber,
+            })
             .from(studyPlanDays)
             .where(eq(studyPlanDays.planId, plan.id));
 
+          const regularDays = days.filter((d) => d.dayNumber > 0);
           return {
             plan,
-            totalDays: days.length,
-            completedDays: days.filter((d) => d.status === "completed").length,
+            totalDays: regularDays.length,
+            completedDays: regularDays.filter((d) => d.status === "completed")
+              .length,
           };
         })
       );

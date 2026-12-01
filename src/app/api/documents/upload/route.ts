@@ -238,17 +238,13 @@ export async function POST(request: Request) {
         const generatedTasks = await generateTasksForDay({
           focusTitle: firstAiDay.focusTitle,
           difficulty: preferences.difficulty,
+          estimatedMinutes: firstAiDay.estimatedMinutes,
+          mode: "daily",
           sections: sectionsForPrompt.map((s) => ({
             orderIndex: s.orderIndex,
             title: s.title,
             content: s.content,
           })),
-          taskMix: {
-            flashcards: Math.max(1, Math.min(6, firstAiDay.recommendedTaskMix.flashcards || 2)),
-            trueFalse: Math.max(1, Math.min(4, firstAiDay.recommendedTaskMix.trueFalse || 2)),
-            multipleChoice: Math.max(1, Math.min(4, firstAiDay.recommendedTaskMix.multipleChoice || 2)),
-            shortAnswer: Math.max(1, Math.min(3, firstAiDay.recommendedTaskMix.shortAnswer || 1)),
-          },
         });
 
         const normalizedTasks: Array<{

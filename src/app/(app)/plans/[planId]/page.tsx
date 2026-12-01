@@ -5,10 +5,13 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
+  GraduationCap,
+  RotateCcw,
   Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge, Card, ProgressBar } from "@/components/ui/card";
 import { getDb } from "@/db";
 import {
@@ -60,8 +63,11 @@ export default async function PlanDetailPage({
       .orderBy(asc(documentSections.orderIndex)),
   ]);
 
+  const regularDays = days.filter((d) => d.dayNumber > 0);
+  const finalDay = days.find((d) => d.dayNumber === 0);
+
   const daysWithCounts = await Promise.all(
-    days.map(async (day) => {
+    regularDays.map(async (day) => {
       const tasks = await db
         .select({ id: studyTasks.id, status: studyTasks.status })
         .from(studyTasks)
@@ -74,9 +80,11 @@ export default async function PlanDetailPage({
     })
   );
 
-  const completedDays = days.filter((d) => d.status === "completed").length;
+  const completedDays = regularDays.filter((d) => d.status === "completed").length;
   const pct =
-    days.length > 0 ? Math.round((completedDays / days.length) * 100) : 0;
+    regularDays.length > 0
+      ? Math.round((completedDays / regularDays.length) * 100)
+      : 0;
 
   return (
     <div className="space-y-6">
@@ -120,16 +128,58 @@ export default async function PlanDetailPage({
           <div className="flex items-center justify-between text-xs font-semibold text-white/90">
             <span>Progreso del plan</span>
             <span className="font-mono font-bold tabular-nums">
-              {completedDays} / {days.length} días · {pct}%
+              {completedDays} / {regularDays.length} días · {pct}%
             </span>
           </div>
           <ProgressBar
             value={completedDays}
-            max={Math.max(1, days.length)}
+            max={Math.max(1, regularDays.length)}
             tone="onHero"
           />
         </div>
       </Card>
+
+      {/* Modos libres: Repaso cuando quieras + Módulo final Tema completo */}
+      <section className="grid grid-cols-2 gap-3">
+        <Link href={`/session/review/${plan.id}`} className="block">
+          <Card
+            variant="glass"
+            className="flex h-full flex-col justify-between gap-3 p-4 transition-transform duration-[120ms] ease-out active:scale-[0.98]"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-accent-container text-accent">
+              <RotateCcw className="h-5 w-5" />
+            </div>
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold text-on-surface">Repaso libre</p>
+              <p className="text-xs leading-4 text-on-surface-variant">
+                Repasa falladas, flashcards o todo el plan cuando quieras.
+              </p>
+            </div>
+          </Card>
+        </Link>
+
+        <Link href={`/session/final/${plan.id}`} className="block">
+          <Card
+            variant="tonal"
+            className="flex h-full flex-col justify-between gap-3 border-primary/30 p-4 transition-transform duration-[120ms] ease-out active:scale-[0.98]"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-secondary-container text-primary">
+                <GraduationCap className="h-5 w-5" />
+              </div>
+              {finalDay?.status === "completed" && (
+                <CheckCircle2 className="h-4 w-4 text-success" />
+              )}
+            </div>
+            <div className="space-y-0.5">
+              <p className="text-sm font-bold text-on-surface">Tema completo</p>
+              <p className="text-xs leading-4 text-on-surface-variant">
+                Módulo final integrador con todas las secciones del PDF.
+              </p>
+            </div>
+          </Card>
+        </Link>
+      </section>
 
       {/* Cronograma de días */}
       <section className="space-y-3">
@@ -166,21 +216,41 @@ export default async function PlanDetailPage({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center justify-between gap-2 pt-1">
                   {day.tasksGenerated ? (
-                    <Badge variant="accent" shape="rounded" className="font-mono tabular-nums">
+                    <Badge
+                      variant="accent"
+                      shape="rounded"
+                      className="font-mono tabular-nums"
+                    >
                       <Sparkles className="h-3.5 w-3.5" />
-                      {completedTasks}/{totalTasks} tareas listas
+                      {completedTasks}/{totalTasks} tareas
                     </Badge>
                   ) : (
                     <Badge variant="tonal" shape="rounded">
-                      Se generan al iniciar
+                      Listo para generar
                     </Badge>
                   )}
 
-                  <span className="text-xs font-semibold text-on-surface-variant">
-                    Modo estudio · Fase 3
-                  </span>
+                  <Link
+                    href={`/session/${day.id}`}
+                    className={buttonVariants({
+                      variant: isCompleted
+                        ? "tonal"
+                        : day.tasksGenerated
+                          ? "default"
+                          : "outline",
+                      size: "sm",
+                    })}
+                  >
+                    {isCompleted
+                      ? "Repasar"
+                      : completedTasks > 0
+                        ? "Continuar"
+                        : day.tasksGenerated
+                          ? "Iniciar sesión"
+                          : "Preparar y estudiar"}
+                  </Link>
                 </div>
               </Card>
             );
