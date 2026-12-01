@@ -1,5 +1,5 @@
 import { google } from "@ai-sdk/google";
-import { generateObject } from "ai";
+import { generateObject, generateText } from "ai";
 import type { z } from "zod";
 
 const DEFAULT_MODEL_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
@@ -59,6 +59,37 @@ export async function generateObjectWithFallback<T extends z.ZodTypeAny>(params:
         maxRetries: 1,
       });
       return object;
+    } catch (err) {
+      lastError = err;
+      const hasNext = i < modelIds.length - 1;
+      if (!hasNext || !isRetryableModelError(err)) {
+        throw err;
+      }
+    }
+  }
+
+  throw lastError;
+}
+
+export async function generateTextWithFallback(params: {
+  system: string;
+  prompt: string;
+  temperature?: number;
+}): Promise<string> {
+  const modelIds = getCandidateModelIds();
+  let lastError: unknown;
+
+  for (let i = 0; i < modelIds.length; i++) {
+    const modelId = modelIds[i];
+    try {
+      const { text } = await generateText({
+        model: google(modelId),
+        system: params.system,
+        prompt: params.prompt,
+        temperature: params.temperature ?? 0.35,
+        maxRetries: 1,
+      });
+      return text.trim();
     } catch (err) {
       lastError = err;
       const hasNext = i < modelIds.length - 1;

@@ -11,14 +11,16 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge, Card, ProgressBar } from "@/components/ui/card";
 import { getDb } from "@/db";
-import { studyPlanDays, studyPlans } from "@/db/schema";
+import { studyPlanDays, studyPlans, summaries } from "@/db/schema";
 import { createClient } from "@/lib/supabase/server";
+import { formatShortDateEs } from "@/lib/utils/dates";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   let activePlan: typeof studyPlans.$inferSelect | null = null;
   let nextDay: typeof studyPlanDays.$inferSelect | null = null;
+  let plannedSummaries: Array<typeof summaries.$inferSelect> = [];
 
   try {
     const supabase = await createClient();
@@ -26,12 +28,22 @@ export default async function HomePage() {
 
     if (user && process.env.DATABASE_URL) {
       const db = getDb();
-      const [plan] = await db
-        .select()
-        .from(studyPlans)
-        .where(eq(studyPlans.userId, user.id))
-        .orderBy(desc(studyPlans.createdAt))
-        .limit(1);
+      const [[plan], userSummaries] = await Promise.all([
+        db
+          .select()
+          .from(studyPlans)
+          .where(eq(studyPlans.userId, user.id))
+          .orderBy(desc(studyPlans.createdAt))
+          .limit(1),
+        db
+          .select()
+          .from(summaries)
+          .where(eq(summaries.userId, user.id))
+          .orderBy(desc(summaries.createdAt))
+          .limit(3),
+      ]);
+
+      plannedSummaries = userSummaries;
 
       if (plan) {
         activePlan = plan;
@@ -206,22 +218,73 @@ export default async function HomePage() {
           <h2 className="font-display text-[20px] font-semibold leading-[26px] tracking-[-0.2px] text-on-surface">
             Resúmenes planificados
           </h2>
-          <Badge variant="accent">IA</Badge>
+          <Link
+            href="/syllabus"
+            className="text-sm font-semibold text-primary transition-opacity duration-[120ms] hover:opacity-80"
+          >
+            Ver temario
+          </Link>
         </div>
 
-        <Card variant="tonalLow" className="flex items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-accent-container text-on-accent-container">
-            <BookOpen className="h-5 w-5" />
+        {plannedSummaries.length === 0 ? (
+          <Link href="/syllabus" className="block">
+            <Card variant="tonalLow" className="flex items-center gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[16px] bg-accent-container text-on-accent-container">
+                <BookOpen className="h-5 w-5" />
+              </div>
+              <div className="space-y-0.5">
+                <p className="text-[16px] font-semibold leading-[22px] text-on-surface">
+                  Organiza tus lecturas
+                </p>
+                <p className="text-sm leading-5 text-on-surface-variant">
+                  Genera resúmenes de tu temario y planifícalos por días o semanas.
+                </p>
+              </div>
+            </Card>
+          </Link>
+        ) : (
+          <div className="space-y-2.5">
+            {plannedSummaries.map((summary) => {
+              const scheduleLabel =
+                summary.planGranularity === "day" && summary.scheduledDate
+                  ? formatShortDateEs(summary.scheduledDate)
+                  : summary.scheduledWeek
+                    ? `Semana ${summary.scheduledWeek}`
+                    : "Planificado";
+
+              return (
+                <Link
+                  key={summary.id}
+                  href={`/syllabus/${summary.documentId}`}
+                  className="block"
+                >
+                  <Card
+                    variant="tonal"
+                    className="flex items-center justify-between gap-3 transition-transform duration-[120ms] ease-out active:scale-[0.99]"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-accent-container text-on-accent-container">
+                        <BookOpen className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0 space-y-1">
+                        <p className="truncate text-sm font-semibold text-on-surface">
+                          {summary.title}
+                        </p>
+                        <Badge
+                          variant={summary.isReviewed ? "success" : "accent"}
+                          className="py-0.5 font-mono text-[11px] tabular-nums"
+                        >
+                          {scheduleLabel}
+                        </Badge>
+                      </div>
+                    </div>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-on-surface-variant" />
+                  </Card>
+                </Link>
+              );
+            })}
           </div>
-          <div className="space-y-0.5">
-            <p className="text-[16px] font-semibold leading-[22px] text-on-surface">
-              Organiza tus lecturas
-            </p>
-            <p className="text-sm leading-5 text-on-surface-variant">
-              Genera resúmenes de tu temario y planifícalos por días o semanas.
-            </p>
-          </div>
-        </Card>
+        )}
       </section>
     </div>
   );

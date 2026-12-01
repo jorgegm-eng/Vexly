@@ -67,7 +67,7 @@ El proyecto está planificado en fases incrementales para validar rápido cada m
 * **Fase 3 — Modo Estudio y Tareas Interactivas** *(Completada)*
   * Componentes táctiles para Flashcards, Verdadero/Falso, Opción Múltiple y Preguntas Cortas con evaluación por IA.
   * Registro de intentos (`task_attempts`) y seguimiento de progreso por día y por plan.
-* **Fase 4 — Vista de Temario y Resúmenes Planificados**
+* **Fase 4 — Vista de Temario y Resúmenes Planificados** *(Completada)*
   * Explorador de temario subido y visor del PDF original.
   * Generador de resúmenes en streaming (por documento o por sección) con planificación por días o semanas.
 * **Fase 5 — Misión Diaria, Calendario y Rachas**
