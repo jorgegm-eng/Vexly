@@ -1,6 +1,6 @@
 # Stack Tecnológico — Vexly
 
-Este documento detalla las decisiones tecnológicas de **Vexly**, su justificación frente a los requisitos del proyecto y la estrategia para operar con una arquitectura moderna y viable desde **coste \$0** en sus primeras fases.
+Este documento detalla el stack definitivo implementado en **Vexly**, su justificación frente a los requisitos del proyecto y la estrategia para operar con una arquitectura moderna y viable desde **coste \$0**.
 
 ---
 
@@ -8,69 +8,52 @@ Este documento detalla las decisiones tecnológicas de **Vexly**, su justificaci
 
 | Capa | Tecnología | Rol principal |
 | :--- | :--- | :--- |
-| **Framework Fullstack** | **Next.js (App Router) + TypeScript** | UI mobile-first, Server Components, Server Actions, Route Handlers y soporte PWA. |
-| **Estilos y Componentes** | **Tailwind CSS + shadcn/ui** | Sistema de diseño modular, accesible y optimizado para pantallas táctiles. |
-| **Animaciones y Gestos** | **Framer Motion** | Interacciones táctiles en flashcards (*flip/swipe*), feedback en quizzes y celebraciones de rachas. |
-| **Validación y Tipado** | **Zod** | Validación de formularios, payloads de API y *Structured Outputs* de la IA. |
-| **Estado del Cliente / Caché** | **TanStack Query** | Sincronización fluida, actualizaciones optimistas (marcar tareas/misiones) y caché en móvil. |
-| **Base de Datos** | **Supabase (PostgreSQL)** | Persistencia relacional de usuarios, temarios, planes, tareas, resúmenes, misiones y rachas. |
-| **ORM y Migraciones** | **Drizzle ORM + Drizzle Kit** | Consultas tipadas en TypeScript y migraciones SQL reproducibles. |
-| **Autenticación** | **Supabase Auth (`@supabase/ssr`)** | Registro/login (Email + Google OAuth) integrado con cookies seguras en Next.js. |
-| **Almacenamiento de Archivos** | **Supabase Storage** | Almacenamiento privado de PDFs por usuario con políticas RLS. |
-| **Orquestación de IA** | **Vercel AI SDK (`ai`)** | Abstracción agnóstica de proveedor, `generateObject` (JSON tipado) y streaming de texto. |
-| **Proveedor de IA Principal** | **Google Gemini API (`gemini-2.5-flash`)** | Análisis de temarios, generación de planes, preguntas, flashcards, resúmenes y corrección. |
-| **Proveedor de IA Respaldo** | **Groq / OpenRouter (Free Tier)** | *Fallback* automático en caso de alcanzar límites de tasa del tier gratuito principal. |
-| **Parseo de PDFs** | **`unpdf`** | Extracción de texto y paginación en entorno Node/Next.js sin binarios nativos pesados. |
-| **Despliegue y Hosting** | **Vercel** | CI/CD automático desde Git, previews móviles en cada PR y gestión de variables de entorno. |
+| **Framework Fullstack** | **Next.js 15 (App Router) + TypeScript** | UI mobile-first, Server Components, Route Handlers (`/api/*`) y PWA. |
+| **Estilos y Diseño** | **Tailwind CSS v4 + [`DESIGN.md`](../DESIGN.md)** | Sistema **Luminous Glassmorphism + Material 3 Expressive** (Cobalt Electric + Mint Teal, modo claro y oscuro automático). |
+| **Tipografía** | **Bricolage Grotesque + DM Sans + Space Mono** | Títulos expresivos, lectura limpia en móvil y cifras/plazos tabulares (`tabular-nums`). |
+| **Animaciones y UI** | **Framer Motion + Lucide Icons + CVA** | Transiciones Material 3, píldora deslizante en `BottomNav`, flip de flashcards, gráficas animadas y skeletons shimmer. |
+| **Avatares** | **DiceBear v9 (SVG)** | Galería de avatares predefinidos y generación aleatoria en el perfil del usuario. |
+| **Validación y Estado** | **Zod + TanStack Query** | Validación de APIs y *Structured Outputs* de la IA. |
+| **Base de Datos** | **Supabase (PostgreSQL + RLS)** | Persistencia relacional de perfiles, temarios, secciones, planes, tareas, intentos, resúmenes, misiones y rachas. |
+| **ORM y Migraciones** | **Drizzle ORM + Drizzle Kit** | Consultas 100% tipadas y migraciones SQL reproducibles (`src/db/migrations/`). |
+| **Autenticación** | **Supabase Auth (`@supabase/ssr`)** | Registro/login por email integrado con cookies SSR y middleware de sesión. |
+| **Almacenamiento** | **Supabase Storage** | Bucket privado `documents` protegido por RLS + URLs firmadas temporales (5 min) para abrir PDFs. |
+| **Orquestación de IA** | **Vercel AI SDK (`ai`) + `@ai-sdk/google`** | `generateObject` (JSON tipado con Zod) y `generateText` con fallback automático. |
+| **Modelos de IA (Cloud Free Tier)** | **`gemini-3.5-flash-lite` → `gemini-3.8-flash`** | Principal (`15 RPM / 500 RPD`) + respaldo automático (`5 RPM / 20 RPD`), sobreescribible vía `GEMINI_MODEL`. |
+| **Parseo de PDFs** | **`unpdf`** | Extracción de texto por página en servidor Node/Next.js y detección de PDFs escaneados. |
+| **PWA** | **`manifest.json` + `public/sw.js` + iconos PNG** | Instalable en iPhone (iOS Safari) y Android, pantalla `/offline` y soporte `standalone`. |
+| **Despliegue** | **Vercel (Free Tier)** | CI/CD automático desde GitHub y cabeceras de seguridad en `next.config.ts`. |
 
 ---
 
-## 2. Justificación por Área
+## 2. Estrategia de Coste \$0 y Optimización de Cuotas
 
-### 2.1 Frontend y Experiencia Mobile-First
-* **Next.js (App Router) + TypeScript:** Permite mantener frontend y backend en un único repositorio con tipado compartido de extremo a extremo. Las llamadas a la IA y la lógica sensible se ejecutan exclusivamente en servidor (Server Actions / Route Handlers), evitando exponer claves API.
-* **PWA (Progressive Web App):** Al ser mobile-first, Vexly incluirá `manifest.json`, iconos adaptativos y configuración de Service Worker para permitir "Añadir a pantalla de inicio" en iOS y Android, logrando una experiencia muy cercana a una app nativa sin pasar por tiendas de aplicaciones.
-* **Tailwind CSS + shadcn/ui:** Ofrece control total sobre el diseño móvil (navegación inferior fija, *bottom sheets*, botones con áreas táctiles ≥ 44px) sin depender de librerías pesadas.
+Para operar con soltura dentro de los límites gratuitos de **Google AI Studio**, **Supabase** y **Vercel**:
 
-### 2.2 Capa de IA Gratuita en la Nube
-* **Google Gemini 2.5 Flash (Google AI Studio Free Tier):**
-  * **Coste \$0** en la nube sin necesidad de hardware local.
-  * **Ventana de contexto amplia**, ideal para analizar temarios extensos y PDFs completos manteniendo coherencia global al diseñar un plan de estudio.
-  * Soporte nativo para salidas JSON estructuradas.
-* **Vercel AI SDK (`ai`):** Desacopla la lógica de Vexly del proveedor concreto. Cambiar de Gemini a Groq (`llama-3.3-70b-versatile`) o OpenRouter (`:free`) requiere cambiar una única línea de configuración del modelo.
-
-### 2.3 Base de Datos, Auth y Storage (Supabase + Drizzle)
-* **PostgreSQL relacional:** El dominio de Vexly es inherentemente relacional: un usuario tiene documentos, cada documento se divide en secciones y genera planes de estudio, cada plan tiene días y tareas tipadas, y cada día se vincula a misiones y rachas. SQL garantiza integridad referencial y consultas eficientes para el calendario y estadísticas.
-* **Supabase todo-en-uno:** Centraliza PostgreSQL, autenticación y almacenamiento de PDFs bajo las mismas políticas de seguridad **Row Level Security (RLS)**.
-* **Drizzle ORM:** A diferencia de ORMs más pesados, Drizzle tiene un arranque instantáneo (clave en entornos serverless de Vercel), genera SQL predecible y ofrece autocompletado estricto en TypeScript.
+1. **Modelo principal de alta cuota:** `gemini-3.5-flash-lite` ofrece **500 peticiones/día (RPD)** y **15 peticiones/minuto (RPM)**; si devuelve `503` o `429`, `src/lib/ai/provider.ts` salta automáticamente a `gemini-3.8-flash`.
+2. **Persistencia completa en PostgreSQL:** Flashcards, Verdadero/Falso y Múltiple Elección consumen **0 llamadas a la IA** al estudiarlos o repasarlos.
+3. **Generación diferida (lazy) por jornada:** Al subir un PDF se genera la estructura del plan y las tareas del **Día 1**; los días futuros y el **Módulo Final** se generan bajo demanda la primera vez que se abren.
+4. **Corrección por lote de preguntas cortas:** Todas las preguntas cortas de una sesión se evalúan juntas en **1 única llamada a Gemini** al finalizar la sesión (`/api/tasks/evaluate-batch`).
+5. **Límite seguro de subida:** Máximo 15 MB por PDF con clonado seguro de `ArrayBuffer` para compatibilidad entre `unpdf` y Supabase Storage.
 
 ---
 
-## 3. Estrategia de Coste \$0 y Límites del Free Tier
+## 3. Variables de Entorno
 
-Para operar de forma estable dentro de los límites gratuitos de **Vercel**, **Supabase** y **Google AI Studio**:
-
-1. **Persistencia agresiva de generaciones IA:** Ningún plan, resumen, flashcard o quiz se regenera bajo demanda al navegar; todo se genera una vez y se guarda en PostgreSQL.
-2. **Extracción local de texto del PDF:** Al subir un PDF, `unpdf` extrae el texto en el servidor y lo guarda estructurado por secciones en BD. Las tareas posteriores (resúmenes, quizzes) trabajan sobre el texto de las secciones concretas, reduciendo drásticamente el consumo de tokens.
-3. **Generación por lotes y bajo demanda:** El análisis inicial genera la estructura del plan y los primeros bloques; los paquetes de tareas de días futuros pueden generarse progresivamente o en lotes controlados para no saturar las peticiones por minuto (RPM).
-4. **Límites de archivo en MVP:** Restricción inicial de tamaño por PDF (ej. máx. 10-15 MB y/o 80 páginas) con validación en cliente y servidor antes de subir a Supabase Storage.
-5. **Fallback de proveedor:** Si el proveedor principal devuelve `429 Too Many Requests`, la capa de IA puede reintentar con *backoff* exponencial o derivar la petición de texto al proveedor secundario gratuito configurado.
-
----
-
-## 4. Variables de Entorno Previstas
+Definidas en [`.env.example`](../.env.example):
 
 ```env
-# Supabase
+# Supabase (soporta NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY o NEXT_PUBLIC_SUPABASE_ANON_KEY)
 NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 DATABASE_URL=
 
-# IA (Principal + Fallback opcional)
+# Google AI Studio (Free Tier)
 GOOGLE_GENERATIVE_AI_API_KEY=
-GROQ_API_KEY=
+# Opcional: forzar un modelo concreto de Gemini
+GEMINI_MODEL=
 
-# App
+# URL pública de la app
 NEXT_PUBLIC_APP_URL=
 ```

@@ -176,17 +176,14 @@ CREATE TYPE mission_status AS ENUM ('pending', 'completed');
 
 ## 3. Detalle de Tablas y Responsabilidades
 
-### 3.1 `profiles`
-Extiende `auth.users` de Supabase con metadatos de aprendizaje y gamificación.
-* `id` (`uuid`, PK, FK → `auth.users.id` ON DELETE CASCADE)
-* `display_name` (`text`)
-* `avatar_url` (`text`, nullable)
-* `timezone` (`text`, default `'Europe/Madrid'` o detectado en el primer acceso; crítico para que la misión diaria y la racha cambien a medianoche local del usuario)
-* `daily_goal_tasks` (`integer`, default `5`) — cuántas tareas mínimas definen la misión diaria por defecto.
-* `current_streak` (`integer`, default `0`)
-* `longest_streak` (`integer`, default `0`)
-* `last_completed_date` (`date`, nullable) — fecha local del último día con misión cumplida.
-* `created_at`, `updated_at` (`timestamptz`)
+* **`profiles`**:
+  * `id` (`uuid`, PK, FK → `auth.users.id` ON DELETE CASCADE)
+  * `display_name` (`text`) — nombre visible editable en Perfil.
+  * `avatar_url` (`text`, nullable) — URL del avatar predefinido o aleatorio (DiceBear v9) mostrado en Perfil y TopBar.
+  * `timezone` (`text`, default `'Europe/Madrid'`) — crítico para que la misión diaria y la racha cambien a medianoche local del usuario.
+  * `daily_goal_tasks` (`integer`, default `5`) — objetivo diario editable (`3 / 5 / 8 / 10` tareas) que define la misión diaria.
+  * `current_streak` (`integer`, default `0`), `longest_streak` (`integer`, default `0`), `last_completed_date` (`date`, nullable).
+  * `created_at`, `updated_at` (`timestamptz`)
 
 ### 3.2 `documents` y `document_sections`
 Representan el temario subido por el usuario en formato PDF y su desglose lógico.
@@ -217,8 +214,9 @@ Modelan el plan de estudio creado por la IA con plazos estimados.
   * Incluye `start_date`, `target_end_date`, `total_estimated_minutes` y `difficulty`.
   * Un documento puede tener un plan activo (o varios si el usuario crea uno nuevo para repaso intensivo).
 * **`study_plan_days`**:
-  * Desglosa el plan en jornadas concretas (`day_number`, `scheduled_date`, `focus_title`, `estimated_minutes`).
-  * `tasks_generated` (`boolean`, default `false`): permite **generación diferida (lazy)** de tareas para días futuros si el plan es muy largo, ahorrando llamadas al tier gratuito de IA.
+  * Desglosa el plan en jornadas concretas (`day_number >= 1`, `scheduled_date`, `focus_title`, `estimated_minutes`).
+  * **Convención `day_number = 0`:** reservado para el **Módulo Final (Tema completo)** de ese plan (`/session/final/[planId]`), que abarca todas las secciones del PDF y reutiliza intacta la estructura de `study_tasks` y `task_attempts`.
+  * `tasks_generated` (`boolean`, default `false`): permite **generación diferida (lazy)** de tareas para días futuros y para el módulo final.
 
 ### 3.5 `study_tasks` y `task_attempts`
 Cada día del plan contiene una secuencia ordenada de tareas de distintos tipos. Para mantener un esquema limpio y extensible, el contenido específico de cada tipo de tarea se almacena en una columna **`payload` (`jsonb`)** validada estrictamente por Zod en aplicación.
