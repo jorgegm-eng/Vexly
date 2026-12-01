@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Core Surfaces & Text */
+  --color-background: var(--background);
+  --color-on-background: var(--on-background);
+  --color-surface: var(--surface);
+  --color-surface-dim: var(--surface-dim);
+  --color-surface-bright: var(--surface-bright);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-on-surface: var(--on-surface);
+  --color-surface-variant: var(--surface-variant);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+
+  /* Brand & Roles */
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary-container: var(--on-secondary-container);
+  --color-tertiary: var(--tertiary);
+  --color-on-tertiary: var(--on-tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-on-tertiary-container: var(--on-tertiary-container);
+
+  /* Accent & Semantics */
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-container: var(--accent-container);
+  --color-on-accent-container: var(--on-accent-container);
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-success-container: var(--success-container);
+  --color-on-success-container: var(--on-success-container);
+  --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
+  --color-error: var(--error);
+  --color-on-error: var(--on-error);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+
+  /* Typography */
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  /* Shared Accent & Semantics */
+  --accent: #00A896;
+  --on-accent: #00201C;
+  --accent-container: #D2F7F2;
+  --on-accent-container: #003730;
+  --success: #0F8B6D;
+  --on-success: #0F0F0F;
+  --success-container: #D4F5E9;
+  --on-success-container: #063B2D;
+  --warning: #B45309;
+  --on-warning: #FFFFFF;
+  --warning-container: #FEF3C7;
+  --on-warning-container: #78350F;
+
+  /* Light Palette (Material 3 + Luminous Glassmorphism) */
+  --primary: #0028C2;
+  --on-primary: #FFFFFF;
+  --primary-container: #2D47D9;
+  --on-primary-container: #FFFFFF;
+  --secondary: #515A97;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #E0E4FF;
+  --on-secondary-container: #1E265C;
+  --tertiary: #792500;
+  --on-tertiary: #FFFFFF;
+  --tertiary-container: #FFDBCF;
+  --on-tertiary-container: #380D00;
+  --error: #BA1A1A;
+  --on-error: #FFFFFF;
+  --error-container: #FFDAD6;
+  --on-error-container: #93000A;
+
+  --background: #FBF8FF;
+  --on-background: #1A1B24;
+  --surface: #FBF8FF;
+  --surface-dim: #DAD9E5;
+  --surface-bright: #FFFFFF;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #F4F2FF;
+  --surface-container: #EEECF9;
+  --surface-container-high: #E8E7F3;
+  --surface-container-highest: #E3E1ED;
+  --on-surface: #1A1B24;
+  --surface-variant: #E1E1F4;
+  --on-surface-variant: #444655;
+  --outline: #757686;
+  --outline-variant: #C5C5D7;
+
+  /* Liquid Glass Tokens */
+  --glass-bg: rgba(255, 255, 255, 0.75);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-shadow: 0 12px 32px -8px rgba(45, 71, 217, 0.12);
+  --glass-hero-bg: rgba(45, 71, 217, 0.92);
+  --glass-hero-border: rgba(255, 255, 255, 0.35);
+  --glass-hero-shadow: 0 16px 36px -10px rgba(0, 40, 194, 0.32);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #BBC3FF;
+    --on-primary: #001D94;
+    --primary-container: #2D47D9;
+    --on-primary-container: #C8CEFF;
+    --secondary: #BBC3FF;
+    --on-secondary: #212B65;
+    --secondary-container: #3B4480;
+    --on-secondary-container: #E0E4FF;
+    --tertiary: #FFB59B;
+    --on-tertiary: #5C1A00;
+    --tertiary-container: #A13400;
+    --on-tertiary-container: #FFC3AF;
+    --error: #FFB4AB;
+    --on-error: #690005;
+    --error-container: #93000A;
+    --on-error-container: #FFDAD6;
+
+    --accent-container: rgba(0, 168, 150, 0.2);
+    --on-accent-container: #7CEEE0;
+    --success-container: rgba(15, 139, 109, 0.22);
+    --on-success-container: #86EFAC;
+    --warning-container: rgba(180, 83, 9, 0.25);
+    --on-warning-container: #FDE68A;
+
+    --background: #12131B;
+    --on-background: #E3E1ED;
+    --surface: #12131B;
+    --surface-dim: #12131B;
+    --surface-bright: #383842;
+    --surface-container-lowest: #0D0E16;
+    --surface-container-low: #1A1B24;
+    --surface-container: #1E1F28;
+    --surface-container-high: #292932;
+    --surface-container-highest: #33343D;
+    --on-surface: #E3E1ED;
+    --surface-variant: #444655;
+    --on-surface-variant: #C5C5D7;
+    --outline: #8F8FA1;
+    --outline-variant: #444655;
+
+    --glass-bg: rgba(26, 27, 36, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.45);
+    --glass-hero-bg: rgba(45, 71, 217, 0.88);
+    --glass-hero-border: rgba(187, 195, 255, 0.28);
+    --glass-hero-shadow: 0 16px 36px -10px rgba(0, 40, 194, 0.42);
+  }
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  background-color: var(--background);
+  color: var(--on-background);
+  font-family: var(--font-sans);
+  overscroll-behavior-y: none;
+}
+
+/* Fondo ambiental luminoso sutil (Cobalt + Mint) para dar profundidad al Liquid Glass */
+.vexly-ambient-bg {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(60% 35% at 10% 0%, rgba(45, 71, 217, 0.09) 0%, transparent 70%),
+    radial-gradient(50% 30% at 95% 8%, rgba(0, 168, 150, 0.09) 0%, transparent 70%);
+}
+
+/* Liquid Glass Surfaces */
+.glass-surface {
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.glass-hero {
+  background: linear-gradient(135deg, var(--glass-hero-bg) 0%, rgba(0, 40, 194, 0.96) 100%);
+  border: 1px solid var(--glass-hero-border);
+  box-shadow: var(--glass-hero-shadow);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.glass-dock {
+  background-color: var(--glass-bg);
+  border-top: 1px solid var(--glass-border);
+  box-shadow: 0 -8px 28px -10px rgba(45, 71, 217, 0.12);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+/* Safe area padding */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Surface Enter Motion (240ms Material 3 decelerate) */
+@keyframes surfaceEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-surface-enter {
+  animation: surfaceEnter 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}

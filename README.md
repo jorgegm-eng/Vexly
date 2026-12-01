@@ -56,7 +56,7 @@ El proyecto está planificado en fases incrementales para validar rápido cada m
 
 * **Fase 0 — Diseño y Arquitectura** *(Completada)*
   * Definición del stack tecnológico, arquitectura del sistema, modelo de datos, pipelines de IA y UX mobile-first en [`/docs`](./docs/).
-* **Fase 1 — Base del Proyecto e Infraestructura**
+* **Fase 1 — Base del Proyecto e Infraestructura** *(Completada)*
   * Inicialización de Next.js + TypeScript + Tailwind + shadcn/ui + PWA.
   * Configuración de Supabase (Auth, PostgreSQL, Storage, RLS) y esquema inicial con Drizzle ORM.
   * Layout mobile-first con barra de navegación inferior (`Hoy`, `Plan`, `Temario`, `Calendario`).
